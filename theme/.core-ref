@@ -3,6 +3,6 @@
 # reads it; see that section for why the palette is vendored here at all.
 source = https://github.com/dotgibson/dotfiles-core.git
 branch = main
-commit = 7c7ad399350ce74964baac0cc7941abad59feaa1
-tag    = v7-4-g7c7ad39
-date   = 2026-09-17
+commit = 3d1569be87b6f018b46876036005d993fc957f5b
+tag    = v7-2-g3d1569b
+date   = 2026-12-08
