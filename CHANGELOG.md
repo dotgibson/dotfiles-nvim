@@ -7,6 +7,19 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
 
 ## [Unreleased]
 
+### Added
+
+- **Neovim 0.13 features, each gated so 0.12 boxes behave exactly as before.**
+  - `<Esc>` also clears 0.13's built-in multicursors (`Q`, `zq`). Their own clear key is
+    `<C-l>`, which vim-tmux-navigator owns here, so there was otherwise no way to drop them.
+    The cheatsheet gains a Multicursor card.
+  - Put text flashes like yanked text does, via 0.13's `TextPutPost` event and `vim.hl.hl_op`.
+  - `scrolloffpad=1`, so the 10-line `scrolloff` margin also holds at the end of the file.
+- **fzf-lua is the `vim.ui.select` provider**, loaded on the first select rather than at
+  startup. Code actions get the fzf picker on every version; on 0.13, which routes `z=`,
+  `:tselect` and `:recover` through `vim.ui.select`, those do too. A box without `fzf` keeps
+  the built-in list.
+
 ### Fixed
 
 - **The freshness bot fails when it cannot mint the fleet App token, instead of opening a

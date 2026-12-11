@@ -9,6 +9,12 @@ vim.opt.relativenumber = true -- Relative line numbers
 vim.opt.cursorline = true -- Highlight current line
 vim.opt.scrolloff = 10 -- Keep 10 lines above/below cursor
 vim.opt.sidescrolloff = 8 -- Keep 8 columns left/right of cursor
+-- Keep that 10-line margin at the END of the file too (Neovim 0.13+): without it the cursor sinks
+-- to the bottom row on the last lines. Probed, not version-checked — setting an option 0.12 does
+-- not know throws E518, so the guard is "does the option exist".
+if vim.fn.exists("+scrolloffpad") == 1 then
+	vim.opt.scrolloffpad = 1
+end
 vim.opt.wrap = false -- Don't wrap lines
 vim.opt.cmdheight = 1 -- Command line height
 vim.opt.spelllang = { "en", "de" } -- Set language for spellchecking
