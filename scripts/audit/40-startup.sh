@@ -131,6 +131,12 @@ else
   # its five helpers calls h.start() before any early return, so a missing header proves
   # that helper threw. scripts/test/15-nvim.sh asserts the same five sections WITHOUT
   # plugins; this asserts them WITH.
+  #
+  # THE vim.wait IS LOAD-BEARING ON 0.13+. Neovim 0.13 runs :checkhealth as an async task
+  # (runtime/lua/vim/health.lua: async.run('checkhealth', …)), so the next `-c` fires while
+  # the report buffer is still empty and `write!` saved 0 bytes — every section read as
+  # "missing" though every helper ran fine. The task sets 'nomodifiable' as its last step,
+  # so wait for that. On 0.12 checkhealth is synchronous and already done: the wait is a no-op.
   if [[ -z "$_st_skip" ]]; then
     _st_rep="$_st_root/checkhealth.txt"
     : >"$_st_rep"
@@ -143,6 +149,7 @@ else
       CORE_CK_REP="$_st_rep" \
       nvim --headless -i NONE \
       -c 'checkhealth gerrrt' \
+      -c 'lua vim.wait(60000, function() return not vim.bo.modifiable end, 20)' \
       -c 'execute "write!" fnameescape($CORE_CK_REP)' \
       -c 'qa!' </dev/null >/dev/null 2>"$_st_root/health.err"
     _st_missing=''

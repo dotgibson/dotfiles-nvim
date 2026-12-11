@@ -9,6 +9,13 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
 
 ### Fixed
 
+- **The gate passes on Neovim 0.13.** 0.13 runs `:checkhealth` as an async task, so the
+  headless `write!` that followed it saved an empty report and both `:checkhealth gerrrt`
+  probes (audit §4d and `scripts/test/15-nvim.sh`) reported all five sections missing, though
+  every helper ran clean. Both now wait for the report buffer to go `nomodifiable` (the task's
+  last step) before writing it, which is a no-op on 0.12. The config itself needed nothing:
+  the full gate is green on 0.12.6 and 0.13.0 with the committed pins.
+
 - **The freshness bot fails when it cannot mint the fleet App token, instead of opening a
   refresh PR whose CI never starts.** The org's `FLEET_APP_PRIVATE_KEY` was never shared
   with this repo, so the mint step skipped, the PR step fell back to `GITHUB_TOKEN`, and
