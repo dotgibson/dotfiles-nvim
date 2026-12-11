@@ -7,6 +7,8 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
 
 ## [Unreleased]
 
+## [v1.1.0] - 2026-12-11
+
 ### Added
 
 - **Neovim 0.13 features, each gated so 0.12 boxes behave exactly as before.**
@@ -124,5 +126,6 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
   ([dotfiles-core#1123](https://github.com/dotgibson/dotfiles-core/issues/1123)), and
   `NVIM-SPLIT-PROPOSAL.md` §6 is explicit that the split moves the tree and does not edit it.
 
-[Unreleased]: https://github.com/dotgibson/dotfiles-nvim/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/dotgibson/dotfiles-nvim/compare/v1.1.0...HEAD
+[v1.1.0]: https://github.com/dotgibson/dotfiles-nvim/compare/v1.0.0...v1.1.0
 [v1.0.0]: https://github.com/dotgibson/dotfiles-nvim/releases/tag/v1.0.0
