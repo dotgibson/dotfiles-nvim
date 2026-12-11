@@ -205,11 +205,15 @@ LUA
   # Pass the paths via ENV and fnameescape() them INSIDE vim (the idiom the event probe
   # below uses), so a space in $SANDBOX/$HERE can't break the Ex `set rtp`/`write` parsing.
   # `-c` runs post-startup in order: rtp is set before checkhealth scans it, before write.
+  # The vim.wait is for Neovim 0.13+, where :checkhealth is an async task: without it `write!`
+  # runs before the report lands and saves an empty file. The task's last step sets
+  # 'nomodifiable', so wait for that (a no-op on 0.12, where checkhealth is synchronous).
   # Capture stderr (not /dev/null) so a failure with an empty report is still diagnosable.
   CORE_NVIM_DIR="$HERE/nvim" CORE_CK_REP="$ckrep" \
     nvim --headless -u NONE -i NONE -n \
     -c 'execute "set rtp^=" .. fnameescape($CORE_NVIM_DIR)' \
     -c 'checkhealth gerrrt' \
+    -c 'lua vim.wait(60000, function() return not vim.bo.modifiable end, 20)' \
     -c 'execute "write!" fnameescape($CORE_CK_REP)' \
     -c 'qa!' >/dev/null 2>"$ckerr"
   # Assert ALL FIVE sections rendered — each helper's h.start() runs before any early return, so a
