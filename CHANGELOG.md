@@ -7,6 +7,13 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Mason no longer retries luacheck on every startup where it cannot install it.** Mason
+  builds luacheck with `luarocks`, which none of the OS repos install, so the entry failed on
+  each launch. It is now requested only when `luarocks` is present and no `luacheck` is on
+  PATH already. nvim-lint uses whichever `luacheck` PATH has, so a system package works.
+
 ## [v1.1.0] - 2026-12-11
 
 ### Added

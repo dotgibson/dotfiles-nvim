@@ -804,3 +804,43 @@ LUA
 else
   skip "nvim LSP registry (nvim not installed — runs in CI)"
 fi
+
+# ── Mason's luacheck entry (plugins/mason-tool-installer.lua, headless) ───────
+# Mason builds luacheck with luarocks. A bare entry fails on EVERY startup of a box without
+# luarocks, so the entry carries a `condition`. Runs the spec's own config() against stubs and
+# asks that condition the three questions that matter.
+hdr "mason luacheck condition (nvim/ headless)"
+if ! ((SCOPE_NVIM)); then
+  skip "mason luacheck condition (out of scope)"
+elif have nvim; then
+  mason_probe="$SANDBOX/nvim-mason-probe.lua"
+  cat >"$mason_probe" <<'LUA'
+vim.opt.runtimepath:prepend(vim.env.CORE_NVIM_DIR)
+local list
+package.preload["mason-tool-installer"] = function()
+  return { setup = function(o) list = o.ensure_installed end }
+end
+require("gerrrt.plugins.mason-tool-installer").config()
+local cond
+for _, e in ipairs(list) do
+  if type(e) == "table" and e[1] == "luacheck" then cond = e.condition end
+end
+local out = {}
+if cond then
+  for _, c in ipairs({ { 0, 0 }, { 1, 0 }, { 1, 1 } }) do
+    vim.fn.executable = function(n) return n == "luarocks" and c[1] or n == "luacheck" and c[2] or 0 end
+    out[#out + 1] = tostring(cond())
+  end
+end
+io.write(table.concat(out, " "))
+vim.cmd("qa!")
+LUA
+  got=$(CORE_NVIM_DIR="$HERE/nvim" nvim --headless -u "$mason_probe" -i NONE -n </dev/null 2>/dev/null | tr -d '\r')
+  if [[ "$got" == "false true false" ]]; then
+    pass "mason installs luacheck only with luarocks present and no luacheck on PATH"
+  else
+    fail "mason luacheck condition — got '$got' (expected 'false true false': no luarocks, luarocks only, both)"
+  fi
+else
+  skip "mason luacheck condition (nvim not installed — runs in CI)"
+fi
