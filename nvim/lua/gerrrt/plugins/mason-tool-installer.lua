@@ -59,7 +59,16 @@ return {
 				"eslint_d",
 				"hadolint",
 				"cpplint",
-				"luacheck",
+				-- luacheck only where Mason can build it and nothing else supplies it. Mason builds it
+				-- with luarocks, which no OS repo installs, so a bare entry failed on every startup;
+				-- and where luarocks runs Lua 5.5 (Arch) the build is no use, because luacheck cannot
+				-- load under 5.5. The Arch, Kali and macOS repos install it as a system package.
+				{
+					"luacheck",
+					condition = function()
+						return vim.fn.executable("luarocks") == 1 and vim.fn.executable("luacheck") == 0
+					end,
+				},
 				"solhint",
 				-- NOTE: debugpy is deliberately NOT listed here. Mason's PyPI installer always runs
 				-- `python -m venv` then pip, which needs python3-venv on Debian/Kali and py3-pip on
