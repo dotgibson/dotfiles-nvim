@@ -893,3 +893,49 @@ LUA
 else
   skip "installed parsers registered first (nvim not installed — runs in CI)"
 fi
+
+# ── parsers are only built where they can be (plugins/nvim-treesitter.lua, headless) ──
+# Compiling a parser takes the tree-sitter CLI and a C compiler. Without the guard, a box that
+# lacks either fails every parser in the list on every start. Runs the spec's own config()
+# against stubs and counts what it asks to install.
+hdr "treesitter parser builds need a compiler (nvim/ headless)"
+if ! ((SCOPE_NVIM)); then
+  skip "treesitter parser builds (out of scope)"
+elif have nvim; then
+  ts_probe="$SANDBOX/nvim-tsbuild-probe.lua"
+  cat >"$ts_probe" <<'LUA'
+vim.opt.runtimepath:prepend(vim.env.CORE_NVIM_DIR)
+local asked
+local stub = {
+  setup = function() end,
+  install = function(l) asked = #l end,
+  get_installed = function() return {} end,
+}
+package.preload["nvim-treesitter"] = function() return stub end
+package.preload["nvim-treesitter.config"] = function() return stub end
+local has, out = vim.fn.has, {}
+local function try(bins, cc, win)
+  asked = 0
+  vim.env.CC = cc
+  vim.fn.executable = function(n) return bins[n] and 1 or 0 end
+  vim.fn.has = function(f) if f == "win32" then return win and 1 or 0 end return has(f) end
+  dofile(vim.env.CORE_NVIM_DIR .. "/lua/gerrrt/plugins/nvim-treesitter.lua").config()
+  out[#out + 1] = asked > 0 and "build" or "skip"
+end
+try({ ["tree-sitter"] = true, cc = true })
+try({ cc = true })
+try({ ["tree-sitter"] = true })
+try({ ["tree-sitter"] = true }, "clang")
+try({ ["tree-sitter"] = true }, nil, true)
+io.write(table.concat(out, " "))
+vim.cmd("qa!")
+LUA
+  got=$(CORE_NVIM_DIR="$HERE/nvim" nvim --headless -u "$ts_probe" -i NONE -n </dev/null 2>/dev/null | tr -d '\r')
+  if [[ "$got" == "build skip skip build build" ]]; then
+    pass "parsers are built with the tree-sitter CLI and a C compiler (or \$CC, or on Windows), and skipped otherwise"
+  else
+    fail "treesitter parser builds — got '$got' (expected 'build skip skip build build': both, no CLI, no compiler, \$CC, Windows)"
+  fi
+else
+  skip "treesitter parser builds (nvim not installed — runs in CI)"
+fi
