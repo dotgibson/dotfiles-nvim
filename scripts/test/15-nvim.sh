@@ -844,3 +844,52 @@ LUA
 else
   skip "mason luacheck condition (nvim not installed — runs in CI)"
 fi
+
+# ── installed parsers beat the distro's (config/parsers.lua, headless) ────────
+# openSUSE's $VIMRUNTIME/plugin/tree-sitter-system.lua registers packaged parsers by path, and
+# the first registration of a language sticks. Ours must therefore be registered before
+# lazy.setup() sources that file — and a box without it must not pay for loading them all.
+hdr "installed parsers registered first (nvim/ headless)"
+if ! ((SCOPE_NVIM)); then
+  skip "installed parsers registered first (out of scope)"
+elif have nvim; then
+  parsers_probe="$SANDBOX/nvim-parsers-probe.lua"
+  mkdir -p "$SANDBOX/parsers-rt/plugin" "$SANDBOX/parsers-data/nvim/site/parser"
+  : >"$SANDBOX/parsers-data/nvim/site/parser/vimdoc.so"
+  : >"$SANDBOX/parsers-data/nvim/site/parser/README"
+  cat >"$parsers_probe" <<'LUA'
+vim.opt.runtimepath:prepend(vim.env.CORE_NVIM_DIR)
+local seen = {}
+vim.treesitter.language.add = function(lang, o)
+  seen[#seen + 1] = lang .. "=" .. vim.fs.basename(o.path)
+  error("unloadable") -- must not stop startup
+end
+local real = vim.env.VIMRUNTIME
+vim.env.VIMRUNTIME = vim.env.CORE_FAKE_RT
+dofile(vim.env.CORE_NVIM_DIR .. "/lua/gerrrt/config/parsers.lua")
+vim.env.VIMRUNTIME = real
+io.write("[" .. table.concat(seen, " ") .. "]")
+vim.cmd("qa!")
+LUA
+  _parsers_run() {
+    CORE_NVIM_DIR="$HERE/nvim" CORE_FAKE_RT="$SANDBOX/parsers-rt" XDG_DATA_HOME="$SANDBOX/parsers-data" \
+      nvim --headless -u "$parsers_probe" -i NONE -n </dev/null 2>/dev/null | tr -d '\r'
+  }
+  without=$(_parsers_run)
+  : >"$SANDBOX/parsers-rt/plugin/tree-sitter-system.lua"
+  with=$(_parsers_run)
+  if [[ "$without" == "[]" && "$with" == "[vimdoc=vimdoc.so]" ]]; then
+    pass "installed parsers are registered only where the distro registers its own"
+  else
+    fail "parser registration — got without='$without' with='$with' (expected '[]' and '[vimdoc=vimdoc.so]')"
+  fi
+  # Order is the whole fix: after lazy.setup() the distro's parsers are already registered.
+  if awk '/^require\("gerrrt\.config\.parsers"\)/{p=NR} /^require\("lazy"\)\.setup\(/{s=NR} END{exit !(p && s && p<s)}' \
+    nvim/lua/gerrrt/config/lazy.lua; then
+    pass "config/parsers.lua runs before lazy.setup()"
+  else
+    fail "config/lazy.lua must require gerrrt.config.parsers before lazy.setup()"
+  fi
+else
+  skip "installed parsers registered first (nvim not installed — runs in CI)"
+fi

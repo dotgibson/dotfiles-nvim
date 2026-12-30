@@ -13,6 +13,10 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
   builds luacheck with `luarocks`, which none of the OS repos install, so the entry failed on
   each launch. It is now requested only when `luarocks` is present and no `luacheck` is on
   PATH already. nvim-lint uses whichever `luacheck` PATH has, so a system package works.
+- **The `:` line no longer errors on every key on openSUSE.** Its Neovim package registers its
+  own treesitter parsers at startup, and those won over the newer ones nvim-treesitter had
+  installed, so newer queries hit an older parser (`Invalid node type "h4"`). The installed
+  parsers are now registered first there; other systems skip the step.
 
 ## [v1.1.0] - 2026-12-11
 
