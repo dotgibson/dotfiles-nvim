@@ -9,6 +9,10 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
 
 ### Fixed
 
+- **No more wall of errors on a box that cannot compile parsers.** Tree-sitter parsers need the
+  `tree-sitter` CLI and a C compiler. Where either is missing (SteamOS, a machine without admin
+  rights) every parser failed with its own error on every start. The builds are now skipped
+  there: the parsers Neovim ships still work, other files get regex highlighting.
 - **Mason no longer retries luacheck on every startup where it cannot install it.** Mason
   builds luacheck with `luarocks`, which none of the OS repos install, so the entry failed on
   each launch. It is now requested only when `luarocks` is present and no `luacheck` is on
