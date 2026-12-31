@@ -7,6 +7,17 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Mason installs the language tools by itself again.** The installer starts from an event that
+  has already passed by the time it loads, so a new machine got no language servers, formatters
+  or linters until someone typed `:MasonToolsInstall`. The install now starts on launch. Tools
+  that cannot install on a machine (no build for it, or no `npm`, `go`, `gem` or Python venv)
+  are skipped, so they do not fail on every launch.
+- **Opening a file whose linter is missing no longer stops on an error.** On a new machine a
+  shell script or Markdown file gave `Error running shellcheck: ENOENT` and a Press ENTER prompt.
+  A linter that is not installed is now skipped, and used as soon as it is there.
+
 ## [v1.1.1] - 2026-12-30
 
 ### Fixed
