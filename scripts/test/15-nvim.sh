@@ -1010,3 +1010,47 @@ LUA
 else
   skip "treesitter parser builds (nvim not installed — runs in CI)"
 fi
+
+# ── parser builds run without -Wall (plugins/nvim-treesitter.lua, headless) ───
+# `tree-sitter build` adds -Wall unless CFLAGS is set, and gcc then takes memory without limit on
+# the gitcommit parser. Records the env each command is given: only `tree-sitter build` may get
+# the flag, its other options must survive, and a CFLAGS the user set must win.
+hdr "treesitter parser builds run without -Wall (nvim/ headless)"
+if ! ((SCOPE_NVIM)); then
+  skip "treesitter parser build flags (out of scope)"
+elif have nvim; then
+  tsflags_probe="$SANDBOX/nvim-tsflags-probe.lua"
+  cat >"$tsflags_probe" <<'LUA'
+vim.opt.runtimepath:prepend(vim.env.CORE_NVIM_DIR)
+local stub = {
+  setup = function() end,
+  install = function() end,
+  get_installed = function() return {} end,
+}
+package.preload["nvim-treesitter"] = function() return stub end
+package.preload["nvim-treesitter.config"] = function() return stub end
+local out = {}
+vim.system = function(_, opts)
+  opts = opts or {}
+  out[#out + 1] = (opts.env and opts.env.CFLAGS or "none") .. (opts.cwd and "@" .. opts.cwd or "")
+end
+vim.env.CFLAGS = nil
+dofile(vim.env.CORE_NVIM_DIR .. "/lua/gerrrt/plugins/nvim-treesitter.lua").config()
+vim.system({ "tree-sitter", "build", "-o", "parser.so" }, { cwd = "/x" })
+vim.system({ "tree-sitter", "generate" }, { cwd = "/x" })
+vim.system({ "make" })
+out[#out + 1] = vim.env.CFLAGS or "unset"
+vim.env.CFLAGS = "-g"
+vim.system({ "tree-sitter", "build" })
+io.write(table.concat(out, " "))
+vim.cmd("qa!")
+LUA
+  got=$(CORE_NVIM_DIR="$HERE/nvim" nvim --headless -u "$tsflags_probe" -i NONE -n </dev/null 2>/dev/null | tr -d '\r')
+  if [[ "$got" == "-O2@/x none@/x none unset none" ]]; then
+    pass "only \`tree-sitter build\` gets CFLAGS=-O2, and a CFLAGS already set is kept"
+  else
+    fail "parser build flags — got '$got' (expected '-O2@/x none@/x none unset none': build, generate, make, the editor's own CFLAGS, build with CFLAGS set)"
+  fi
+else
+  skip "treesitter parser build flags (nvim not installed — runs in CI)"
+fi

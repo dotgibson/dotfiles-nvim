@@ -25,6 +25,10 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
   every startup there. They are skipped on FreeBSD, and Neovim uses the ones on PATH.
 - **Snippets with regex transforms work on FreeBSD.** The library they need was built with
   FreeBSD's own `make`, which cannot read its Makefile. It is now built with `gmake`.
+- **Building the gitcommit parser no longer eats all the memory.** `tree-sitter build` turns on
+  `-Wall`, and with it gcc used memory without limit on that parser, so opening Neovim could
+  push a small machine into swap. Parser builds now get `CFLAGS=-O2`, which drops `-Wall`.
+  Nothing else started from Neovim sees it, and a `CFLAGS` you set yourself still wins.
 
 ## [v1.1.0] - 2026-12-11
 

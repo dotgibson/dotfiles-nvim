@@ -107,6 +107,19 @@ return {
 		-- Windows is not asked for a compiler: Visual Studio's is found without being on PATH.
 		local can_build = vim.fn.executable("tree-sitter") == 1
 			and (vim.fn.has("win32") == 1 or (vim.env.CC or "") ~= "" or vim.fn.executable("cc") == 1)
+		-- `tree-sitter build` adds -Wall unless CFLAGS is set, and with -Wall gcc (13 and 15 seen)
+		-- takes memory without limit on the gitcommit parser: past 3 GB, where a build without it
+		-- peaks near 550 MB. So give that one command a CFLAGS. Not vim.env.CFLAGS: every :terminal,
+		-- :make and Mason build would inherit it. Wrapping vim.system rather than the install() call
+		-- below also covers :TSUpdate and :TSInstall. A CFLAGS you set yourself is left alone.
+		local system = vim.system
+		---@diagnostic disable-next-line: duplicate-set-field
+		vim.system = function(cmd, opts, on_exit)
+			if cmd[1] == "tree-sitter" and cmd[2] == "build" and (vim.env.CFLAGS or "") == "" then
+				opts = vim.tbl_deep_extend("keep", opts or {}, { env = { CFLAGS = "-O2" } })
+			end
+			return system(cmd, opts, on_exit)
+		end
 		if can_build and #parsers_to_install > 0 then
 			-- Completion fires `User TSUpdate`, which invalidates the set above — so a parser
 			-- installed during this session becomes visible without any await/callback plumbing.
