@@ -23,6 +23,8 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
   parsers are now registered first there; other systems skip the step.
 - **Mason no longer retries tools that have no FreeBSD build.** Seventeen of them failed on
   every startup there. They are skipped on FreeBSD, and Neovim uses the ones on PATH.
+- **Snippets with regex transforms work on FreeBSD.** The library they need was built with
+  FreeBSD's own `make`, which cannot read its Makefile. It is now built with `gmake`.
 
 ## [v1.1.0] - 2026-12-11
 

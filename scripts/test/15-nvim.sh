@@ -887,6 +887,35 @@ else
   skip "mason list on FreeBSD (nvim not installed — runs in CI)"
 fi
 
+# ── LuaSnip's GNU-only Makefile (plugins/blink-cmp.lua, headless) ─────────────
+hdr "LuaSnip's build command (nvim/ headless)"
+if ! ((SCOPE_NVIM)); then
+  skip "LuaSnip's build command (out of scope)"
+elif have nvim; then
+  luasnip_probe="$SANDBOX/nvim-luasnip-probe.lua"
+  cat >"$luasnip_probe" <<'LUA'
+local spec = vim.env.CORE_NVIM_DIR .. "/lua/gerrrt/plugins/blink-cmp.lua"
+local function build(os, gmake)
+  vim.fn.has = function(f) return f == os and 1 or 0 end
+  vim.fn.executable = function() return gmake end
+  for _, d in ipairs(dofile(spec).dependencies) do
+    if type(d) == "table" and d[1] == "L3MON4D3/LuaSnip" then return tostring(d.build) end
+  end
+end
+io.write(table.concat({ build("bsd", 1), build("bsd", 0), build("linux", 1), build("win32", 1) }, "|"))
+vim.cmd("qa!")
+LUA
+  got=$(CORE_NVIM_DIR="$HERE/nvim" nvim --headless -u "$luasnip_probe" -i NONE -n </dev/null 2>/dev/null | tr -d '\r')
+  m="make install_jsregexp"
+  if [[ "$got" == "g$m|$m|$m|nil" ]]; then
+    pass "LuaSnip builds with gmake on FreeBSD, make elsewhere, and not at all on Windows"
+  else
+    fail "LuaSnip's build command — got '$got'"
+  fi
+else
+  skip "LuaSnip's build command (nvim not installed — runs in CI)"
+fi
+
 # ── installed parsers beat the distro's (config/parsers.lua, headless) ────────
 # openSUSE's $VIMRUNTIME/plugin/tree-sitter-system.lua registers packaged parsers by path, and
 # the first registration of a language sticks. Ours must therefore be registered before
