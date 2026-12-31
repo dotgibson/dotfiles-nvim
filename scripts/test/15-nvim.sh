@@ -887,6 +887,131 @@ else
   skip "mason list on FreeBSD (nvim not installed — runs in CI)"
 fi
 
+# ── Mason's startup pass (plugins/mason-tool-installer.lua, headless) ─────────
+# The plugin starts installing from VimEnter, but the spec loads it on VeryLazy, after that has
+# fired: nothing was ever installed. So config() must start it when VimEnter is over, and not
+# when DOTFILES_OFFLINE is set or the registry cannot be refreshed. Then asks each kind of entry its condition against a stub registry.
+hdr "mason startup pass (nvim/ headless)"
+if ! ((SCOPE_NVIM)); then
+  skip "mason startup pass (out of scope)"
+elif have nvim; then
+  mason_start_probe="$SANDBOX/nvim-mason-start-probe.lua"
+  cat >"$mason_start_probe" <<'LUA'
+vim.opt.runtimepath:prepend(vim.env.CORE_NVIM_DIR)
+local list, starts = nil, 0
+package.preload["mason-tool-installer"] = function()
+  return {
+    setup = function(o) list = o.ensure_installed end,
+    run_on_start = function() starts = starts + 1 end,
+  }
+end
+local kinds = { ["gopls"] = "golang", ["prettierd"] = "npm", ["ruby-lsp"] = "gem", ["stylua"] = "github" }
+local installed, builds = false, true
+local online = true
+package.preload["mason-registry"] = function()
+  return {
+    refresh = function(cb) cb(online) end,
+    get_package = function(name)
+      return {
+        spec = { source = { id = "pkg:" .. (kinds[name] or "generic") .. "/x@1" } },
+        is_installed = function() return installed end,
+        is_installable = function() return builds end,
+      }
+    end,
+  }
+end
+local spec = require("gerrrt.plugins.mason-tool-installer")
+spec.config()
+local before = starts
+vim.api.nvim_create_autocmd("VimEnter", {
+  callback = function()
+    vim.g.dotfiles_offline = true
+    spec.config()
+    vim.g.dotfiles_offline = nil
+    online = false
+    spec.config()
+    vim.wait(50)
+    before = before .. ">" .. starts
+    online = true
+    spec.config()
+    vim.wait(50)
+    local path = {}
+    vim.fn.executable = function(n) return path[n] and 1 or 0 end
+    local function ask()
+      local out = {}
+      for _, e in ipairs(list) do
+        if type(e) == "table" and kinds[e[1]] and e.condition() then out[#out + 1] = e[1] end
+      end
+      table.sort(out)
+      return table.concat(out, ",")
+    end
+    local out = { before .. ">" .. starts, ask() }
+    path = { npm = true, go = true, gem = true }
+    out[#out + 1] = ask()
+    builds = false
+    out[#out + 1] = "[" .. ask() .. "]"
+    io.write(table.concat(out, " "))
+    vim.cmd("qa!")
+  end,
+})
+LUA
+  got=$(CORE_NVIM_DIR="$HERE/nvim" nvim --headless -u "$mason_start_probe" -i NONE -n </dev/null 2>/dev/null | tr -d '\r')
+  if [[ "$got" == "0>0>1 stylua gopls,prettierd,ruby-lsp,stylua []" ]]; then
+    pass "mason starts installing when loaded after VimEnter, and skips what cannot install here"
+  else
+    fail "mason startup pass — got '$got' (expected '0>0>1 stylua gopls,prettierd,ruby-lsp,stylua []')"
+  fi
+else
+  skip "mason startup pass (nvim not installed — runs in CI)"
+fi
+
+# ── a linter that is not installed (plugins/nvim-lint.lua, headless) ──────────
+# nvim-lint spawns whatever it is given, and a missing command is an error with a Press ENTER
+# prompt on every open and save. `cmd` may be a string or a function, and so may the linter.
+hdr "linters that are not installed (nvim/ headless)"
+if ! ((SCOPE_NVIM)); then
+  skip "linters that are not installed (out of scope)"
+elif have nvim; then
+  lint_probe="$SANDBOX/nvim-lint-probe.lua"
+  cat >"$lint_probe" <<'LUA'
+vim.opt.runtimepath:prepend(vim.env.CORE_NVIM_DIR)
+local ran = {}
+package.preload["lint"] = function()
+  return {
+    linters = {
+      shellcheck = { cmd = "shellcheck" },
+      hadolint = { cmd = function() return "hadolint" end },
+      yamllint = function() return { cmd = "yamllint" } end,
+    },
+    try_lint = function(names) vim.list_extend(ran, names) end,
+  }
+end
+local path = {}
+vim.fn.executable = function(n) return path[n] and 1 or 0 end
+require("gerrrt.plugins.nvim-lint").config()
+local function visit()
+  ran = {}
+  for _, ft in ipairs({ "sh", "dockerfile", "yaml", "markdown" }) do
+    vim.bo.filetype = ft
+    vim.api.nvim_exec_autocmds("InsertLeave", { group = "NvimLint" })
+  end
+  return "[" .. table.concat(ran, ",") .. "]"
+end
+local none = visit()
+path = { shellcheck = true, hadolint = true, yamllint = true }
+io.write(none .. " " .. visit())
+vim.cmd("qa!")
+LUA
+  got=$(CORE_NVIM_DIR="$HERE/nvim" nvim --headless -u "$lint_probe" -i NONE -n </dev/null 2>/dev/null | tr -d '\r')
+  if [[ "$got" == "[] [shellcheck,hadolint,yamllint]" ]]; then
+    pass "a missing linter is skipped, and used once it is installed"
+  else
+    fail "linters that are not installed — got '$got' (expected '[] [shellcheck,hadolint,yamllint]')"
+  fi
+else
+  skip "linters that are not installed (nvim not installed — runs in CI)"
+fi
+
 # ── LuaSnip's GNU-only Makefile (plugins/blink-cmp.lua, headless) ─────────────
 hdr "LuaSnip's build command (nvim/ headless)"
 if ! ((SCOPE_NVIM)); then
