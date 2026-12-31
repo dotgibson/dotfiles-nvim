@@ -21,6 +21,8 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
   own treesitter parsers at startup, and those won over the newer ones nvim-treesitter had
   installed, so newer queries hit an older parser (`Invalid node type "h4"`). The installed
   parsers are now registered first there; other systems skip the step.
+- **Mason no longer retries tools that have no FreeBSD build.** Seventeen of them failed on
+  every startup there. They are skipped on FreeBSD, and Neovim uses the ones on PATH.
 
 ## [v1.1.0] - 2026-12-11
 
