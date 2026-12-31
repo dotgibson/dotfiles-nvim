@@ -23,13 +23,47 @@
 --     (not carried in the Mason registry under a stable name; servers/solidity_*.lua expects the
 --      binary on PATH). solhint (its linter) IS mason-managed, below.
 -- ================================================================================================
+
+-- Mason counts FreeBSD as plain `unix`, and these have no `unix` build in its registry, so each
+-- would fail there on every startup. clang-format and semgrep are the exception: pip would accept
+-- them, then try to compile LLVM and semgrep's OCaml core. dotfiles-FreeBSD installs what FreeBSD
+-- packages; everything downstream already uses whatever is on PATH.
+local not_on_bsd = {
+	["lua-language-server"] = true,
+	["clangd"] = true,
+	["taplo"] = true,
+	["marksman"] = true,
+	["stylua"] = true,
+	["shfmt"] = true,
+	["clang-format"] = true,
+	["shellcheck"] = true,
+	["golangci-lint"] = true,
+	["hadolint"] = true,
+	["jdtls"] = true,
+	["zls"] = true,
+	["buf"] = true,
+	["terraform-ls"] = true,
+	["protolint"] = true,
+	["tflint"] = true,
+	["semgrep"] = true,
+}
+
+local function installable(tools)
+	if vim.fn.has("bsd") == 0 then
+		return tools
+	end
+	return vim.tbl_filter(function(tool)
+		return not not_on_bsd[type(tool) == "table" and tool[1] or tool]
+	end, tools)
+end
+
 return {
 	"WhoIsSethDaniel/mason-tool-installer.nvim",
 	event = "VeryLazy",
 	dependencies = { "mason-org/mason.nvim" },
 	config = function()
 		require("mason-tool-installer").setup({
-			ensure_installed = {
+			ensure_installed = installable({
 				-- ── LSP servers (mason package names; enabled in servers/init.lua) ──────────
 				"lua-language-server",
 				"gopls",
@@ -118,7 +152,7 @@ return {
 				"tflint", -- Terraform
 				-- ── SAST (nvim-lint, gated on a project semgrep config) ──
 				"semgrep",
-			},
+			}),
 			-- Skip the startup install/update pass on engagement boxes (DOTFILES_OFFLINE=1),
 			-- which would otherwise hit the mason registry and download tools. See globals.lua.
 			run_on_start = not vim.g.dotfiles_offline,
