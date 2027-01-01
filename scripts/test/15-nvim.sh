@@ -1136,6 +1136,55 @@ else
   skip "treesitter parser builds (nvim not installed — runs in CI)"
 fi
 
+# ── parser builds wait for the screen (plugins/nvim-treesitter.lua, headless) ──
+# On a new machine the spec is loaded while lazy.nvim is still cloning. Started there, the
+# install's progress lines pile up into a `-- More --` prompt that stops the whole first start.
+# With a UI it must wait for VimEnter; loaded later, or headless (`-c` runs before VimEnter), not.
+hdr "treesitter parser builds wait for VimEnter (nvim/ headless)"
+if ! ((SCOPE_NVIM)); then
+  skip "treesitter parser build timing (out of scope)"
+elif have nvim; then
+  ts_when="$SANDBOX/nvim-tswhen-probe.lua"
+  cat >"$ts_when" <<'LUA'
+vim.opt.runtimepath:prepend(vim.env.CORE_NVIM_DIR)
+local asked, out = 0, {}
+local stub = {
+  setup = function() end,
+  install = function() asked = asked + 1 end,
+  get_installed = function() return {} end,
+}
+package.preload["nvim-treesitter"] = function() return stub end
+package.preload["nvim-treesitter.config"] = function() return stub end
+vim.fn.executable = function() return 1 end
+local uis = {}
+vim.api.nvim_list_uis = function() return uis end
+local function load()
+  asked = 0
+  dofile(vim.env.CORE_NVIM_DIR .. "/lua/gerrrt/plugins/nvim-treesitter.lua").config()
+  out[#out + 1] = asked
+end
+load()
+uis = { {} }
+load()
+vim.api.nvim_create_autocmd("VimEnter", { callback = function()
+  vim.defer_fn(function()
+    out[#out + 1] = asked
+    load()
+    io.write(table.concat(out, " "))
+    vim.cmd("qa!")
+  end, 50)
+end })
+LUA
+  got=$(CORE_NVIM_DIR="$HERE/nvim" nvim --headless -u "$ts_when" -i NONE -n </dev/null 2>/dev/null | tr -d '\r')
+  if [[ "$got" == "1 0 1 1" ]]; then
+    pass "parser builds wait for VimEnter when there is a screen, and start at once headless or later on"
+  else
+    fail "treesitter parser build timing — got '$got' (expected '1 0 1 1': headless, UI before VimEnter, after it, loaded later)"
+  fi
+else
+  skip "treesitter parser build timing (nvim not installed — runs in CI)"
+fi
+
 # ── parser builds run without -Wall (plugins/nvim-treesitter.lua, headless) ───
 # `tree-sitter build` adds -Wall unless CFLAGS is set, and gcc then takes memory without limit on
 # the gitcommit parser. Records the env each command is given: only `tree-sitter build` may get
