@@ -901,6 +901,9 @@ elif have nvim; then
   mason_start_probe="$SANDBOX/nvim-mason-start-probe.lua"
   cat >"$mason_start_probe" <<'LUA'
 vim.opt.runtimepath:prepend(vim.env.CORE_NVIM_DIR)
+-- The list is shorter on the BSDs and Android, and the answer below is the full one.
+local has = vim.fn.has
+vim.fn.has = function(f) return (f == "bsd" or f == "android") and 0 or has(f) end
 local list, starts = nil, 0
 package.preload["mason-tool-installer"] = function()
   return {
