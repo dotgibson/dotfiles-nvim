@@ -845,12 +845,12 @@ else
   skip "mason luacheck condition (nvim not installed — runs in CI)"
 fi
 
-# ── Mason on FreeBSD (plugins/mason-tool-installer.lua, headless) ─────────────
-# Asks the spec for its list as Linux and as a BSD. Linux must lose nothing; the BSD list must
-# drop exactly the tools with no build there and keep the npm and Go ones.
-hdr "mason list on FreeBSD (nvim/ headless)"
+# ── Mason on FreeBSD and Android (plugins/mason-tool-installer.lua, headless) ─────────────
+# Asks the spec for its list as Linux, as a BSD and as Android. Linux must lose nothing; the other
+# two must drop exactly the tools with no build there and keep the npm and Go ones.
+hdr "mason list on FreeBSD and Android (nvim/ headless)"
 if ! ((SCOPE_NVIM)); then
-  skip "mason list on FreeBSD (out of scope)"
+  skip "mason list on FreeBSD and Android (out of scope)"
 elif have nvim; then
   mason_bsd_probe="$SANDBOX/nvim-mason-bsd-probe.lua"
   cat >"$mason_bsd_probe" <<'LUA'
@@ -860,31 +860,34 @@ package.preload["mason-tool-installer"] = function()
   return { setup = function(o) list = o.ensure_installed end }
 end
 local spec = require("gerrrt.plugins.mason-tool-installer")
-local function names(bsd)
-  vim.fn.has = function(f) return f == "bsd" and bsd or 0 end
+local function names(os)
+  vim.fn.has = function(f) return f == os and 1 or 0 end
   spec.config()
   local set, n = {}, 0
   for _, e in ipairs(list) do set[type(e) == "table" and e[1] or e] = true; n = n + 1 end
   return set, n
 end
-local linux, nl = names(0)
-local bsd, nb = names(1)
+local linux, nl = names("linux")
+local bsd, nb = names("bsd")
+local droid, nd = names("android")
 io.write(table.concat({
   tostring(linux["stylua"] and linux["clangd"] and linux["semgrep"]),
   tostring(bsd["stylua"] or bsd["clangd"] or bsd["semgrep"] or false),
   tostring(bsd["gopls"] and bsd["prettierd"] and bsd["luacheck"]),
   nl - nb,
+  tostring(droid["stylua"] or droid["clangd"] or droid["semgrep"] or false),
+  nl - nd,
 }, " "))
 vim.cmd("qa!")
 LUA
   got=$(CORE_NVIM_DIR="$HERE/nvim" nvim --headless -u "$mason_bsd_probe" -i NONE -n </dev/null 2>/dev/null | tr -d '\r')
-  if [[ "$got" == "true false true 17" ]]; then
-    pass "mason skips exactly the 17 tools with no FreeBSD build, and only there"
+  if [[ "$got" == "true false true 17 false 17" ]]; then
+    pass "mason skips exactly the 17 tools with no FreeBSD or Android build, and only there"
   else
-    fail "mason list on FreeBSD — got '$got' (expected 'true false true 17')"
+    fail "mason list on FreeBSD and Android — got '$got' (expected 'true false true 17 false 17')"
   fi
 else
-  skip "mason list on FreeBSD (nvim not installed — runs in CI)"
+  skip "mason list on FreeBSD and Android (nvim not installed — runs in CI)"
 fi
 
 # ── Mason's startup pass (plugins/mason-tool-installer.lua, headless) ─────────
