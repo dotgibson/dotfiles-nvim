@@ -7,6 +7,13 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
 
 ## [Unreleased]
 
+### Fixed
+
+- **The first start on a new machine no longer stops at `-- More --`.** Opening a file before the
+  plugins were installed started the syntax parser builds while the plugins were still being
+  fetched. Their progress lines filled the screen, and everything waited for a key. The builds now
+  start once Neovim is up.
+
 ## [v1.1.2] - 2026-12-31
 
 ### Fixed
