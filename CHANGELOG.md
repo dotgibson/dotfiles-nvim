@@ -7,6 +7,8 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
 
 ## [Unreleased]
 
+## [v1.1.3] - 2027-01-01
+
 ### Fixed
 
 - **The first start on a new machine no longer stops at `-- More --`.** Opening a file before the
@@ -174,7 +176,8 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
   ([dotfiles-core#1123](https://github.com/dotgibson/dotfiles-core/issues/1123)), and
   `NVIM-SPLIT-PROPOSAL.md` §6 is explicit that the split moves the tree and does not edit it.
 
-[Unreleased]: https://github.com/dotgibson/dotfiles-nvim/compare/v1.1.2...HEAD
+[Unreleased]: https://github.com/dotgibson/dotfiles-nvim/compare/v1.1.3...HEAD
+[v1.1.3]: https://github.com/dotgibson/dotfiles-nvim/compare/v1.1.2...v1.1.3
 [v1.1.2]: https://github.com/dotgibson/dotfiles-nvim/compare/v1.1.1...v1.1.2
 [v1.1.1]: https://github.com/dotgibson/dotfiles-nvim/compare/v1.1.0...v1.1.1
 [v1.1.0]: https://github.com/dotgibson/dotfiles-nvim/compare/v1.0.0...v1.1.0
