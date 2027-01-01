@@ -13,6 +13,9 @@ verbatim as the GitHub Release body, so a version with an empty section refuses 
   plugins were installed started the syntax parser builds while the plugins were still being
   fetched. Their progress lines filled the screen, and everything waited for a key. The builds now
   start once Neovim is up.
+- **Mason no longer installs tools that cannot run on Android.** In Termux it took the phone for
+  ordinary Linux and downloaded 17 programs built for glibc, which cannot start there. They are
+  skipped now, as on FreeBSD; the ones Termux packages are used from there.
 
 ## [v1.1.2] - 2026-12-31
 
